@@ -1,0 +1,18 @@
+[
+  {
+    "company": "Example Robotics GmbH",
+    "website": "https://example-robotics.de",
+    "country": "Germany",
+    "sector": "Industrial automation",
+    "contact_name": "Anna Weber",
+    "contact_role": "VP International Expansion",
+    "email": "anna.weber@example-robotics.de",
+    "linkedin": "https://www.linkedin.com/in/example",
+    "language": "en",
+    "score": 82,
+    "reason": "Announced a MENA expansion plan and is hiring a regional sales lead in Dubai.",
+    "source_url": "https://example-robotics.de/news/mena",
+    "subject": "Entering Saudi Arabia, Example Robotics",
+    "body": "Hi Anna,\n\nI saw that Example Robotics is planning its MENA expansion. ...\n\nBest regards,\nAbdullah\nStart Growth · growth.startstudio.sa"
+  }
+]

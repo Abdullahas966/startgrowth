@@ -1,0 +1,14 @@
+{
+  "name": "start-growth-outreach",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:local": "wrangler d1 migrations apply start-growth-outreach --local",
+    "db:remote": "wrangler d1 migrations apply start-growth-outreach --remote",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
