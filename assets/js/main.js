@@ -37,7 +37,9 @@ function render(){
  $('#fw').innerHTML='<span class="bar"></span>'+L.FW.map(([t,d,a],i)=>`<div><span class="st"><b>${U.stage} ${i+1}</b><span>${U.of}</span></span><h3>${t}</h3><p>${d}</p>${list(a)}</div>`).join('');
  $('#opp').innerHTML=L.OPP.map(([h,p])=>`<div><h3 class="d4">${h}</h3><p>${p}</p></div>`).join('');
  $('#v30a').innerHTML=$('#v30b').innerHTML=L.V30.map(([h,p],i)=>`<div><small>${U.v30} ${i+1}</small><h3 class="d3">${h}</h3><p>${p}</p></div>`).join('');
- $('#indHome').innerHTML=L.IND.map(([n,,t])=>`<a href="#industries"><h3 class="d4">${n}</h3><p class="ar">${t.slice(0,4).join(' · ')}</p></a>`).join('');
+ $('#teamSteps').innerHTML=L.TEAM.map(([h,p],i)=>`<div><span class="n num">0${i+1}</span><h3 class="d4">${h}</h3><p>${p}</p></div>`).join('');
+ $('#fitCells').innerHTML=L.FIT.map(([h,p])=>`<div><h3 class="d4">${h}</h3><p>${p}</p></div>`).join('')+`<a href="#contact" class="fitcta"><span class="d4">${U.fit}</span>${AR}</a>`;
+ $('#indHome').innerHTML=L.IND.slice(0,6).map(([n,,t])=>`<a href="#industries"><h3 class="d4">${n}</h3><p class="ar">${t.slice(0,4).join(' · ')}</p></a>`).join('');
  $('#indFull').innerHTML=L.IND.map(([n,d,t])=>`<article class="rv"><h2 class="d3">${n}</h2><p>${d}</p><p class="ar"><b>${U.areas}</b><br>${t.join(' · ')}</p></article>`).join('');
  $('#why').innerHTML=L.WHY.map(([h,p])=>`<div><h3 class="d4">${h}</h3><p>${p}</p></div>`).join('');
  $('#eng').innerHTML=$('#eng2').innerHTML=`<div class="hd">${U.hd.map(x=>`<span>${x}</span>`).join('')}</div>`+L.ENG.map(([h,p,s])=>`<div><h3 class="d4">${h}</h3><p>${p}</p><small><em>${U.suit}</em>${s}</small></div>`).join('');
