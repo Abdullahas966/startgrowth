@@ -57,7 +57,8 @@
             <button data-status="replied">ردّ</button>
             <button data-status="all">الكل</button>
           </div>
-          <select id="batchSel" aria-label="الدفعة"><option value="">كل الدفعات</option></select>
+          <select id="batchSel" aria-label="الملف"><option value="">كل الملفات</option></select>
+          <select id="prioSel" aria-label="الأولوية"><option value="">كل الأولويات</option><option value="high">عالية</option><option value="review">مراجعة</option><option value="watch">مراقبة</option></select>
           <input id="search" type="search" placeholder="بحث: شركة، إيميل، قطاع، دولة">
         </div>
         <div class="bulk">
@@ -83,7 +84,7 @@
       <div class="up-grid">
         <div>
           <h2>رفع ملف الرادار</h2>
-          <p class="mute">ارفع ملف اليوم من الرادار بصيغة CSV أو JSON. تتم مراجعة الملف أولاً، ولا يُضاف شيء قبل أن تؤكد.</p>
+          <p class="mute">ارفع ملف الرادار اليومي (JSON كما يصدّره الرادار)، أو ملف CSV بالأعمدة الموضحة. تتم مراجعة الملف أولاً، ولا يُضاف شيء قبل أن تؤكد. الشركات الموجودة تتحدث بياناتها ولا تتكرر.</p>
           <label id="drop" class="drop" tabindex="0">
             <input id="file" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" hidden>
             <strong>اسحب الملف هنا أو اضغط للاختيار</strong>
@@ -96,7 +97,9 @@
           </details>
         </div>
         <aside class="help">
-          <h3>الصيغة المطلوبة</h3>
+          <h3>الصيغ المقبولة</h3>
+          <p class="mute"><b>ملف الرادار JSON</b> (schema 1.0) يُقرأ كما هو. المفتاح <code>opportunity_id</code>، والشركة بلا إيميل تُضاف ولا تُرسل حتى تضيف إيميلها.</p>
+          <p class="mute"><b>أو CSV أو قائمة JSON بسيطة:</b></p>
           <p class="mute">الأعمدة الإلزامية: <code>company</code> <code>email</code> <code>subject</code> <code>body</code></p>
           <p class="mute">الاختيارية: <code>website</code> <code>country</code> <code>sector</code> <code>contact_name</code> <code>contact_role</code> <code>linkedin</code> <code>language</code> <code>score</code> <code>reason</code> <code>source_url</code></p>
           <p class="mute">تُقبل أسماء أعمدة قريبة أيضاً (مثل <code>Company Name</code> أو <code dir="rtl" style="font-family:inherit">الشركة</code>).</p>
@@ -150,7 +153,7 @@
       <button class="btn ghost sm" type="button" data-close aria-label="إغلاق">إغلاق</button>
     </div>
     <div class="drawer-body">
-      <div id="dReason" class="reason" hidden></div>
+      <div id="dBrief" class="brief"></div>
       <div class="two">
         <label class="field"><span>الاسم</span><input id="dName" dir="auto"></label>
         <label class="field"><span>المنصب</span><input id="dRole" dir="auto"></label>
@@ -158,7 +161,8 @@
       <label class="field"><span>الإيميل</span><input id="dEmail" type="email" dir="ltr"></label>
       <label class="field"><span>الموضوع</span><input id="dSubject" dir="auto"></label>
       <label class="field"><span>نص الرسالة</span><textarea id="dBody" rows="14" dir="auto"></textarea></label>
-      <p class="mute small">يُضاف تلقائياً في أسفل الرسالة سطر صغير برابط إلغاء الاشتراك.</p>
+      <p class="mute small">يُضاف تلقائياً في أسفل الرسالة سطر صغير برابط إلغاء الاشتراك. بعد تعديل الرسالة هنا لن يغيّرها أي ملف رادار لاحق.</p>
+      <label class="field"><span>ملاحظات داخلية</span><textarea id="dNotes" rows="3" dir="auto" placeholder="لا تُرسل، للفريق فقط"></textarea></label>
       <p id="dErr" class="err" role="alert"></p>
     </div>
     <div class="drawer-foot">

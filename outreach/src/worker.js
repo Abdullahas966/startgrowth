@@ -106,120 +106,256 @@ function sameOrigin(request, url) {
 
 /* ------------------------------------------------------------ Import */
 
-// Header aliases, matched after lowercasing and removing spaces, "_" and "-".
+// Two formats are accepted:
+//  1. The Start Growth radar report (JSON object with "opportunities"), read as is.
+//  2. A flat list of rows (CSV or JSON array). Header names are matched loosely,
+//     after lowercasing and removing spaces, "_" and "-".
 const FIELDS = {
+  opportunity_id: ["opportunityid", "id", "key"],
   company: ["company", "companyname", "organization", "organisation", "name", "الشركة", "اسمالشركة", "الجهة"],
   website: ["website", "url", "site", "web", "homepage", "الموقع", "الموقعالإلكتروني"],
-  country: ["country", "hq", "headquarters", "الدولة", "البلد"],
+  country: ["country", "countrycode", "hq", "headquarters", "الدولة", "البلد"],
   sector: ["sector", "industry", "vertical", "القطاع", "المجال"],
   contact_name: ["contactname", "contact", "person", "fullname", "recipientname", "اسمالمسؤول", "المسؤول", "جهةالاتصال"],
   contact_role: ["contactrole", "role", "title", "jobtitle", "position", "المنصب", "الوظيفة"],
   email: ["email", "contactemail", "emailaddress", "mail", "recipient", "to", "البريد", "الإيميل", "الايميل", "البريدالإلكتروني"],
+  contact_url: ["contacturl", "channelurl", "contactpage", "صفحةالتواصل"],
   linkedin: ["linkedin", "linkedinurl", "لينكدإن"],
   language: ["language", "lang", "اللغة"],
-  subject: ["subject", "emailsubject", "subjectline", "الموضوع", "عنوانالرسالة"],
-  body: ["body", "message", "emailbody", "text", "content", "الرسالة", "نصالرسالة"],
-  score: ["score", "fitscore", "priority", "rating", "التقييم", "الأولوية"],
-  reason: ["reason", "why", "whynow", "rationale", "notes", "signal", "trigger", "السبب", "ملاحظات"],
+  subject: ["subject", "emailsubject", "subjectline", "draftsubject", "الموضوع", "عنوانالرسالة"],
+  body: ["body", "message", "emailbody", "draftbody", "text", "content", "الرسالة", "نصالرسالة"],
+  score: ["score", "fitscore", "rating", "التقييم"],
+  priority: ["priority", "tier", "الأولوية"],
+  reason: ["reason", "why", "whynow", "rationale", "signal", "trigger", "السبب"],
+  next_action: ["nextaction", "recommendation", "الخطوةالتالية"],
   source_url: ["source", "sourceurl", "evidence", "link", "المصدر"],
 };
 const KEY_MAP = (() => {
   const map = {};
-  for (const [field, aliases] of Object.entries(FIELDS)) {
-    for (const a of aliases) if (!(a in map)) map[a] = field;
-  }
+  for (const [field, aliases] of Object.entries(FIELDS)) for (const a of aliases) if (!(a in map)) map[a] = field;
   return map;
 })();
 const normKey = (k) => String(k).toLowerCase().replace(/[\s_\-.]+/g, "");
 const EMAIL_RE = /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[a-z]{2,}$/i;
+const str = (v) => (v == null ? "" : String(v).trim());
+
+function cleanEmail(v) {
+  const s = str(v);
+  if (!s) return "";
+  const m = s.match(/[^\s<>()"',;:]+@[^\s<>()"',;]+\.[a-z]{2,}/i);
+  return m ? m[0].toLowerCase() : s.toLowerCase();
+}
+function humanize(v) {
+  const s = str(v);
+  return /^[a-z0-9_]+$/.test(s) ? s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()) : s;
+}
+function finish(out) {
+  for (const k of Object.keys(out)) if (out[k] === "" || out[k] === undefined) delete out[k];
+  if (out.email) out.email = cleanEmail(out.email);
+  if (out.website && !/^https?:\/\//i.test(out.website)) out.website = "https://" + out.website;
+  out.domain = out.domain || domainOf(out.website) || (out.email ? out.email.split("@")[1] : "");
+  if (out.score != null) {
+    const n = parseFloat(out.score);
+    out.score = Number.isFinite(n) ? n : null;
+  }
+  if (out.body) out.body = out.body.replace(/\r\n/g, "\n").replace(/\\n/g, "\n").trim();
+  if (out.priority) out.priority = out.priority.toLowerCase();
+  return out;
+}
+
+// One radar opportunity -> one prospect row.
+export function fromRadar(o, report) {
+  const c = o.company || {}, s = o.signal || {}, a = o.assessment || {}, ct = o.contact || {}, r = o.recommendation || {};
+  const en = !!(r.draft_subject_en || r.draft_body_en);
+  const sources = Array.isArray(s.sources) ? s.sources : [];
+  const offer = (report.offers || []).find((x) => x && x.offer_id === r.offer_id) || null;
+  const row = finish({
+    opportunity_id: str(o.opportunity_id),
+    company: str(c.name),
+    website: str(c.website),
+    domain: str(c.domain).toLowerCase(),
+    country: str(c.country_code || c.country),
+    sector: humanize(c.sector),
+    contact_name: str(ct.name),
+    contact_role: str(ct.role_en || ct.role_ar || ct.role),
+    email: str(ct.email),
+    contact_url: str(ct.channel_url || ct.url),
+    linkedin: str(ct.linkedin_url || ct.linkedin),
+    language: en ? "en" : (r.draft_subject_ar || r.draft_body_ar) ? "ar" : "",
+    subject: str(r.draft_subject_en || r.draft_subject_ar || r.draft_subject),
+    body: str(r.draft_body_en || r.draft_body_ar || r.draft_body),
+    score: a.score,
+    priority: str(a.priority),
+    reason: str(s.title_ar || s.title_en || s.title),
+    next_action: str(r.next_action_ar || r.next_action_en || r.next_action),
+    source_url: str(sources[0] && sources[0].url),
+  });
+  if (!row.opportunity_id && row.domain) row.opportunity_id = `${str(report.market || "sa").toLowerCase()}:${row.domain}`;
+  row.brief = JSON.stringify({
+    report_id: report.report_id || null,
+    report_date: report.report_date || null,
+    product_ar: c.product_ar || null,
+    signal: s,
+    assessment: a,
+    offer,
+  });
+  return row;
+}
 
 export function normalizeRow(raw) {
   const out = {};
   for (const [k, v] of Object.entries(raw || {})) {
     const field = KEY_MAP[normKey(k)];
     if (!field || out[field]) continue;
-    const val = v == null ? "" : String(v).trim();
+    const val = str(v);
     if (val) out[field] = val;
   }
-  // Pull a bare address out of "Name <a@b.com>" or "mailto:".
-  if (out.email) {
-    const m = out.email.match(/[^\s<>()"',;:]+@[^\s<>()"',;]+\.[a-z]{2,}/i);
-    out.email = m ? m[0].toLowerCase() : out.email.toLowerCase();
-  }
-  if (out.website && !/^https?:\/\//i.test(out.website)) out.website = "https://" + out.website;
-  out.domain = domainOf(out.website) || (out.email ? out.email.split("@")[1] : "");
-  if (out.score != null) {
-    const n = parseFloat(out.score);
-    out.score = Number.isFinite(n) ? n : null;
-  }
-  if (out.body) out.body = out.body.replace(/\r\n/g, "\n").replace(/\\n/g, "\n");
-  const errors = [];
-  if (!out.company) errors.push("company");
-  if (!out.email || !EMAIL_RE.test(out.email)) errors.push("email");
-  if (!out.subject) errors.push("subject");
-  if (!out.body) errors.push("body");
-  return { row: out, errors };
+  finish(out);
+  if (!out.opportunity_id && out.email) out.opportunity_id = "email:" + out.email;
+  return out;
 }
 
-function domainOf(website) {
-  if (!website) return "";
-  try { return new URL(website).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; }
+function validate(row, radar) {
+  const errors = [];
+  if (!row.company) errors.push("company");
+  if (row.email && !EMAIL_RE.test(row.email)) errors.push("email");
+  if (radar) {
+    if (!row.opportunity_id) errors.push("opportunity_id");
+  } else {
+    // A flat file has no other key, so it needs the email and the message.
+    if (!row.email) errors.push("email");
+    if (!row.subject) errors.push("subject");
+    if (!row.body) errors.push("body");
+  }
+  return [...new Set(errors)];
+}
+
+// Accepts { report }, { rows }, a radar report object, or a bare array.
+export function extractRows(payload) {
+  const p = payload || {};
+  const report = p.report || (Array.isArray(p.opportunities) ? p : null) ||
+    (p.rows && !Array.isArray(p.rows) && Array.isArray(p.rows.opportunities) ? p.rows : null);
+  if (report) {
+    return {
+      radar: true,
+      meta: {
+        report_id: report.report_id || null,
+        report_date: report.report_date || null,
+        schema_version: report.schema_version || null,
+        summary: report.summary || null,
+      },
+      rows: report.opportunities.map((o) => fromRadar(o, report)),
+    };
+  }
+  const list = Array.isArray(p) ? p : Array.isArray(p.rows) ? p.rows : null;
+  if (!list) return null;
+  return { radar: false, meta: {}, rows: list.map(normalizeRow) };
 }
 
 async function importRows(request, env, source) {
   const payload = await readJson(request);
-  const rows = Array.isArray(payload) ? payload : Array.isArray(payload.rows) ? payload.rows : null;
-  if (!rows) return json({ error: "rows_missing" }, 400);
+  const parsed = extractRows(payload);
+  if (!parsed) return json({ error: "rows_missing" }, 400);
+  const { radar, meta, rows } = parsed;
   if (rows.length > MAX_IMPORT_ROWS) return json({ error: "too_many_rows", max: MAX_IMPORT_ROWS }, 400);
   const dry = !!payload.dry;
 
-  const [existing, suppressed, domains] = await Promise.all([
-    env.DB.prepare("SELECT email FROM prospects").all(),
+  const [existing, suppressed] = await Promise.all([
+    env.DB.prepare("SELECT id, opportunity_id, email, domain, status FROM prospects").all(),
     env.DB.prepare("SELECT email FROM suppression").all(),
-    env.DB.prepare("SELECT DISTINCT domain FROM prospects WHERE status = 'sent' AND domain IS NOT NULL").all(),
   ]);
-  const seen = new Set(existing.results.map((r) => r.email));
+  const byKey = new Map(), byEmail = new Map();
+  const sentDomains = new Set();
+  for (const r of existing.results) {
+    byKey.set(r.opportunity_id, r);
+    if (r.email) byEmail.set(r.email, r);
+    if (r.status === "sent" && r.domain) sentDomains.add(r.domain);
+  }
   const blocked = new Set(suppressed.results.map((r) => r.email));
-  const contactedDomains = new Set(domains.results.map((r) => r.domain));
 
   const report = [];
-  const toInsert = [];
-  rows.forEach((raw, i) => {
-    const { row, errors } = normalizeRow(raw);
-    let state = "add";
+  const inserts = [], updates = [];
+  const seenKeys = new Set(), seenEmails = new Set();
+  rows.forEach((row, i) => {
+    const errors = validate(row, radar);
     const notes = [];
+    let state, target = null;
     if (errors.length) state = "invalid";
-    else if (blocked.has(row.email)) state = "suppressed";
-    else if (seen.has(row.email)) state = "duplicate";
-    if (state === "add" && row.domain && contactedDomains.has(row.domain)) notes.push("domain_contacted");
-    if (state === "add") { seen.add(row.email); toInsert.push(row); }
-    report.push({ line: i + 1, state, errors, notes, row });
+    else if (seenKeys.has(row.opportunity_id) || (row.email && seenEmails.has(row.email))) state = "duplicate";
+    else if (row.email && blocked.has(row.email)) state = "suppressed";
+    else {
+      target = byKey.get(row.opportunity_id) || (row.email ? byEmail.get(row.email) : null);
+      if (target) {
+        // A flat file without fresh radar data has nothing to refresh: treat as a duplicate.
+        state = radar ? "update" : "duplicate";
+        if (row.email && target.email !== row.email && byEmail.has(row.email)) delete row.email; // address belongs to another company
+        if (state === "update") notes.push("status_" + target.status);
+      } else {
+        state = "add";
+        if (row.email && byEmail.has(row.email)) { state = "duplicate"; }
+      }
+    }
+    if (state === "add" || state === "update") {
+      if (!row.email && !(target && target.email)) notes.push("no_email");
+      if (row.domain && sentDomains.has(row.domain) && !(target && target.status === "sent")) notes.push("domain_contacted");
+    }
+    seenKeys.add(row.opportunity_id);
+    if (row.email) seenEmails.add(row.email);
+    if (state === "add") inserts.push(row);
+    if (state === "update") updates.push({ id: target.id, row });
+    const { brief, ...shown } = row;
+    report.push({ line: i + 1, state, errors, notes, row: shown });
   });
 
+  const count = (s) => report.filter((r) => r.state === s).length;
   const summary = {
-    total: rows.length,
-    add: toInsert.length,
-    duplicate: report.filter((r) => r.state === "duplicate").length,
-    invalid: report.filter((r) => r.state === "invalid").length,
-    suppressed: report.filter((r) => r.state === "suppressed").length,
+    total: rows.length, add: inserts.length, update: updates.length,
+    duplicate: count("duplicate"), invalid: count("invalid"), suppressed: count("suppressed"),
+    no_email: report.filter((r) => (r.state === "add" || r.state === "update") && r.notes.includes("no_email")).length,
   };
-  if (dry) return json({ dry: true, summary, report });
+  if (dry) return json({ dry: true, radar, meta, summary, report });
 
-  const batch = await env.DB.prepare(
-    "INSERT INTO batches (filename, source, rows_total, rows_added, rows_skipped) VALUES (?, ?, ?, ?, ?) RETURNING id"
-  ).bind(String(payload.filename || "").slice(0, 200) || null, source, rows.length, toInsert.length, rows.length - toInsert.length).first();
+  const batch = await env.DB.prepare(`INSERT INTO batches (filename, report_id, source, rows_total, rows_added, rows_updated, rows_skipped)
+      VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`).bind(
+    str(payload.filename).slice(0, 200) || null, meta.report_id, source, rows.length,
+    inserts.length, updates.length, rows.length - inserts.length - updates.length).first();
 
-  const stmt = env.DB.prepare(`INSERT OR IGNORE INTO prospects
-    (batch_id, company, website, domain, country, sector, contact_name, contact_role, email, linkedin, language, subject, body, score, reason, source_url)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const ops = toInsert.map((r) => stmt.bind(
-    batch.id, r.company, r.website || null, r.domain || null, r.country || null, r.sector || null,
-    r.contact_name || null, r.contact_role || null, r.email, r.linkedin || null, r.language || null,
-    r.subject, r.body, r.score ?? null, r.reason || null, r.source_url || null
-  ));
+  const ins = env.DB.prepare(`INSERT OR IGNORE INTO prospects
+    (opportunity_id, batch_id, last_batch_id, last_report_id, company, website, domain, country, sector, contact_name, contact_role,
+     email, contact_url, linkedin, language, subject, body, score, priority, reason, next_action, source_url, brief)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  // Radar fields are refreshed; admin fields (status, notes, an edited draft, a typed-in email, send history) are kept.
+  const upd = env.DB.prepare(`UPDATE prospects SET
+      last_batch_id = ?, last_report_id = ?, last_seen = strftime('%Y-%m-%dT%H:%M:%SZ','now'),
+      company = ?, website = COALESCE(?, website), domain = COALESCE(?, domain), country = COALESCE(?, country),
+      sector = COALESCE(?, sector), contact_name = COALESCE(?, contact_name), contact_role = COALESCE(?, contact_role),
+      email = COALESCE(email, ?), contact_url = COALESCE(?, contact_url), linkedin = COALESCE(?, linkedin),
+      score = ?, priority = ?, reason = ?, next_action = ?, source_url = COALESCE(?, source_url), brief = COALESCE(?, brief),
+      language = CASE WHEN edited = 0 AND status IN ('new','failed') THEN COALESCE(?, language) ELSE language END,
+      subject = CASE WHEN edited = 0 AND status IN ('new','failed') THEN COALESCE(?, subject) ELSE subject END,
+      body = CASE WHEN edited = 0 AND status IN ('new','failed') THEN COALESCE(?, body) ELSE body END,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')
+    WHERE id = ?`);
+  const hist = env.DB.prepare(`INSERT OR REPLACE INTO radar_history (report_id, opportunity_id, score, priority, signal) VALUES (?, ?, ?, ?, ?)`);
+  const n = (v) => (v === undefined || v === "" ? null : v);
+  const ops = [];
+  for (const r of inserts) {
+    ops.push(ins.bind(r.opportunity_id, batch.id, batch.id, meta.report_id, r.company, n(r.website), n(r.domain), n(r.country), n(r.sector),
+      n(r.contact_name), n(r.contact_role), n(r.email), n(r.contact_url), n(r.linkedin), n(r.language), n(r.subject), n(r.body),
+      n(r.score), n(r.priority), n(r.reason), n(r.next_action), n(r.source_url), n(r.brief)));
+  }
+  for (const { id, row: r } of updates) {
+    ops.push(upd.bind(batch.id, meta.report_id, r.company, n(r.website), n(r.domain), n(r.country), n(r.sector),
+      n(r.contact_name), n(r.contact_role), n(r.email), n(r.contact_url), n(r.linkedin),
+      n(r.score), n(r.priority), n(r.reason), n(r.next_action), n(r.source_url), n(r.brief),
+      n(r.language), n(r.subject), n(r.body), id));
+  }
+  if (meta.report_id) {
+    for (const r of [...inserts, ...updates.map((u) => u.row)]) ops.push(hist.bind(meta.report_id, r.opportunity_id, n(r.score), n(r.priority), n(r.reason)));
+  }
   for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
 
-  return json({ ok: true, batch_id: batch.id, summary, report: report.filter((r) => r.state !== "add") });
+  return json({ ok: true, batch_id: batch.id, radar, meta, summary, report: report.filter((r) => r.state !== "add") });
 }
 
 /* ----------------------------------------------------------- Prospects */
@@ -230,26 +366,29 @@ async function listProspects(env, url) {
   const status = url.searchParams.get("status");
   if (status && status !== "all") { where.push("p.status = ?"); args.push(status); }
   const batch = url.searchParams.get("batch");
-  if (batch) { where.push("p.batch_id = ?"); args.push(Number(batch)); }
+  if (batch) { where.push("p.last_batch_id = ?"); args.push(Number(batch)); }
+  const priority = url.searchParams.get("priority");
+  if (priority) { where.push("p.priority = ?"); args.push(priority); }
   const q = (url.searchParams.get("q") || "").trim();
   if (q) {
-    where.push("(p.company LIKE ? OR p.email LIKE ? OR p.contact_name LIKE ? OR p.sector LIKE ? OR p.country LIKE ?)");
+    where.push("(p.company LIKE ? OR p.email LIKE ? OR p.contact_name LIKE ? OR p.sector LIKE ? OR p.country LIKE ? OR p.domain LIKE ?)");
     const like = `%${q}%`;
-    args.push(like, like, like, like, like);
+    args.push(like, like, like, like, like, like);
   }
   const limit = Math.min(Number(url.searchParams.get("limit")) || 200, 500);
   const offset = Number(url.searchParams.get("offset")) || 0;
   const sql = `SELECT p.*,
       (SELECT COUNT(*) FROM prospects o WHERE o.domain = p.domain AND o.id <> p.id AND o.status = 'sent') AS domain_sent
     FROM prospects p ${where.length ? "WHERE " + where.join(" AND ") : ""}
-    ORDER BY p.batch_id DESC, COALESCE(p.score, -1) DESC, p.id ASC LIMIT ? OFFSET ?`;
+    ORDER BY p.last_batch_id DESC, (p.email IS NULL) ASC,
+      CASE p.priority WHEN 'high' THEN 0 WHEN 'review' THEN 1 WHEN 'watch' THEN 2 ELSE 3 END, COALESCE(p.score, -1) DESC, p.id ASC LIMIT ? OFFSET ?`;
   const { results } = await env.DB.prepare(sql).bind(...args, limit, offset).all();
   return json({ prospects: results });
 }
 
 async function updateProspect(request, env, id) {
   const body = await readJson(request);
-  const editable = ["subject", "body", "email", "contact_name", "contact_role", "status", "company"];
+  const editable = ["subject", "body", "email", "contact_name", "contact_role", "status", "company", "notes"];
   const sets = [];
   const args = [];
   for (const k of editable) {
@@ -266,6 +405,8 @@ async function updateProspect(request, env, id) {
     args.push(v || null);
   }
   if (!sets.length) return json({ error: "nothing_to_update" }, 400);
+  // Once the draft is edited here, later radar files no longer overwrite it.
+  if ("subject" in body || "body" in body) sets.push("edited = 1");
   sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')");
   try {
     const row = await env.DB.prepare(`UPDATE prospects SET ${sets.join(", ")} WHERE id = ? RETURNING *`).bind(...args, id).first();
@@ -295,6 +436,8 @@ async function sendOne(env, url, id) {
   const p = await env.DB.prepare("SELECT * FROM prospects WHERE id = ?").bind(id).first();
   if (!p) return json({ error: "not_found" }, 404);
   if (p.status === "sent") return json({ error: "already_sent", prospect: p }, 409);
+  if (!p.email) return json({ error: "no_email", prospect: p }, 400);
+  if (!p.subject || !p.body) return json({ error: "no_draft", prospect: p }, 400);
 
   const supp = await env.DB.prepare("SELECT reason FROM suppression WHERE email = ?").bind(p.email).first();
   if (supp) {
@@ -434,12 +577,14 @@ async function stats(env) {
   const by = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   for (const r of counts.results) by[r.status] = r.n;
   const supp = await env.DB.prepare("SELECT COUNT(*) AS n FROM suppression").first();
+  const noEmail = await env.DB.prepare("SELECT COUNT(*) AS n FROM prospects WHERE status = 'new' AND email IS NULL").first();
   return json({
     by_status: by,
     total: Object.values(by).reduce((a, b) => a + b, 0),
     sent_today: await sentToday(env),
     daily_limit: dailyLimit(env),
     suppressed: supp.n,
+    no_email: noEmail.n,
     dry_run: env.DRY_RUN === "1" || env.DRY_RUN === "true",
     from: env.FROM_EMAIL || null,
     configured: !!(env.RESEND_API_KEY && env.FROM_EMAIL),
@@ -448,8 +593,8 @@ async function stats(env) {
 
 async function listBatches(env) {
   const { results } = await env.DB.prepare(`SELECT b.*,
-      (SELECT COUNT(*) FROM prospects p WHERE p.batch_id = b.id AND p.status = 'sent') AS sent,
-      (SELECT COUNT(*) FROM prospects p WHERE p.batch_id = b.id AND p.status = 'new') AS pending
+      (SELECT COUNT(*) FROM prospects p WHERE p.last_batch_id = b.id AND p.status = 'sent') AS sent,
+      (SELECT COUNT(*) FROM prospects p WHERE p.last_batch_id = b.id AND p.status = 'new') AS pending
     FROM batches b ORDER BY b.id DESC LIMIT 60`).all();
   return json({ batches: results });
 }
@@ -470,8 +615,8 @@ async function addSuppression(request, env) {
 
 async function exportCsv(env, url) {
   const status = url.searchParams.get("status");
-  const cols = ["id", "batch_id", "status", "company", "website", "country", "sector", "contact_name", "contact_role",
-    "email", "language", "score", "subject", "body", "reason", "source_url", "created_at", "sent_at", "error"];
+  const cols = ["id", "opportunity_id", "status", "priority", "score", "company", "website", "country", "sector", "contact_name", "contact_role",
+    "email", "contact_url", "language", "subject", "body", "reason", "next_action", "source_url", "notes", "last_report_id", "created_at", "sent_at", "error"];
   const stmt = status && status !== "all"
     ? env.DB.prepare(`SELECT ${cols.join(",")} FROM prospects WHERE status = ? ORDER BY id`).bind(status)
     : env.DB.prepare(`SELECT ${cols.join(",")} FROM prospects ORDER BY id`);

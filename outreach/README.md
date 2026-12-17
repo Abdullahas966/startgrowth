@@ -8,8 +8,8 @@ It is separate from the public website. It runs on Cloudflare Workers (free plan
 
 ## What it does
 
-- **Daily upload.** Drop the radar's CSV or JSON. The file is checked first: new companies, duplicates (same email already in the list), incomplete rows and unsubscribed addresses are shown before anything is added. Column names are matched loosely (`Company Name`, `company`, `الشركة` all work).
-- **Target list.** Filter by status (new, sent, failed, skipped, replied), by file, or search. Open a row to read and edit the subject and body before sending. Companies whose domain was already emailed are flagged.
+- **Daily upload.** Drop the radar's JSON report (or a CSV). The file is checked first: new companies, updates to companies already in the list, companies without an email, incomplete rows and unsubscribed addresses are shown before anything is saved.
+- **Target list.** Filter by status (new, sent, failed, skipped, replied), priority, file, or search. Open a row to see the radar's brief and edit the subject, body, email and internal notes before sending. Companies whose domain was already emailed are flagged.
 - **Send.** One button per row, or select several and send them one after another. Each email goes from `FROM_EMAIL` with replies to `REPLY_TO`, as plain text and simple HTML, with a one-line unsubscribe link at the bottom and the `List-Unsubscribe` headers that Gmail and Outlook expect. A daily cap (`DAILY_LIMIT`) stops sending for the day.
 - **Unsubscribe and suppression.** The link in each email opens a page with an unsubscribe button. Unsubscribed addresses, and any address added by hand, are never emailed again, even if the radar finds them later.
 - **History and export.** Every upload is logged. The list exports to CSV.
@@ -17,11 +17,17 @@ It is separate from the public website. It runs on Cloudflare Workers (free plan
 
 ## The file format
 
-Required columns: `company`, `email`, `subject`, `body`.
-Optional: `website`, `country`, `sector`, `contact_name`, `contact_role`, `linkedin`, `language` (`en`/`ar`), `score` (0 to 100), `reason`, `source_url`.
+**The radar's own JSON report** (`schema_version` 1.0, with `opportunities`) is read as it is, no conversion:
 
-Templates: [`public/radar-template.csv`](public/radar-template.csv), [`public/radar-template.json`](public/radar-template.json).
-Instructions to paste into the ChatGPT radar: [`RADAR_PROMPT.md`](RADAR_PROMPT.md).
+- Each opportunity is keyed by `opportunity_id` (e.g. `sa:sensape.com`). Uploading a later report **updates** the company instead of adding it twice: score, priority, signal, sources and contact details are refreshed, while what you did here is kept (status, notes, a draft you edited, an email you typed in, send history). This follows the report's `import_policy` (`upsert`, `refresh_radar_fields_only`).
+- `recommendation.draft_subject_en` / `draft_body_en` become the email. `next_action_ar`, the signal, the assessment (hypothesis, unknowns, buyer segments, score components), the sources and the suggested offer are shown on each company's page.
+- A company with no `contact.email` is added but cannot be sent until you type an address; its contact page link is shown.
+- Importing never sends anything (`send_messages: false`). Every send is a click.
+- Each report's score and priority per company is kept in `radar_history`, to follow changes over time.
+
+**Or a flat CSV / JSON list**, one row per company. Required columns: `company`, `email`, `subject`, `body`. Optional: `website`, `country`, `sector`, `contact_name`, `contact_role`, `linkedin`, `language` (`en`/`ar`), `score` (0 to 100), `priority`, `reason`, `next_action`, `source_url`. Header names are matched loosely (`Company Name`, `company`, `الشركة` all work). Templates: [`public/radar-template.csv`](public/radar-template.csv), [`public/radar-template.json`](public/radar-template.json).
+
+Notes for the radar's instructions: [`RADAR_PROMPT.md`](RADAR_PROMPT.md).
 
 ## Set up (one time, about 20 minutes)
 
