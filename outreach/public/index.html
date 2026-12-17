@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الاستهداف · ستارت قروث</title>
+<link rel="icon" href="/palm.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<!-- Login -->
+<section id="login" class="login" hidden>
+  <form id="loginForm" class="login-card">
+    <img src="/palm.svg" alt="" width="40" height="40">
+    <h1>لوحة الاستهداف</h1>
+    <p class="mute">ستارت قروث · دخول الإدارة</p>
+    <label class="field"><span>كلمة المرور</span><input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">دخول</button>
+    <p id="loginErr" class="err" role="alert"></p>
+  </form>
+</section>
+
+<!-- App -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="#list"><img src="/palm.svg" alt="" width="26" height="26"><span>ستارت قروث</span><em>لوحة الاستهداف</em></a>
+      <nav class="tabs" role="tablist">
+        <a href="#list" data-tab="list">قائمة الاستهداف</a>
+        <a href="#upload" data-tab="upload">رفع ملف اليوم</a>
+        <a href="#batches" data-tab="batches">السجل</a>
+        <a href="#suppression" data-tab="suppression">قائمة الإيقاف</a>
+      </nav>
+      <button id="logout" class="btn ghost sm" type="button">خروج</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main class="wrap">
+    <section class="stats" id="stats" aria-live="polite"></section>
+
+    <!-- Target list -->
+    <section class="view" data-view="list">
+      <div class="bar">
+        <div class="filters">
+          <div class="seg" id="statusSeg" role="group" aria-label="الحالة">
+            <button data-status="new" class="on">جديد</button>
+            <button data-status="sent">مُرسل</button>
+            <button data-status="failed">فشل</button>
+            <button data-status="skipped">مستبعد</button>
+            <button data-status="replied">ردّ</button>
+            <button data-status="all">الكل</button>
+          </div>
+          <select id="batchSel" aria-label="الملف"><option value="">كل الملفات</option></select>
+          <select id="prioSel" aria-label="الأولوية"><option value="">كل الأولويات</option><option value="high">عالية</option><option value="review">مراجعة</option><option value="watch">مراقبة</option></select>
+          <input id="search" type="search" placeholder="بحث: شركة، إيميل، قطاع، دولة">
+        </div>
+        <div class="bulk">
+          <span id="selCount" class="mute"></span>
+          <button id="bulkSkip" class="btn ghost sm" type="button" disabled>استبعاد المحدد</button>
+          <button id="bulkSend" class="btn primary" type="button" disabled>إرسال المحدد</button>
+        </div>
+      </div>
+
+      <div class="table" id="table">
+        <div class="thead">
+          <label class="cb"><input type="checkbox" id="selAll" aria-label="تحديد الكل"></label>
+          <span>الشركة</span><span>جهة الاتصال</span><span>الموضوع</span><span>الحالة</span><span></span>
+        </div>
+        <div id="rows"></div>
+      </div>
+      <p id="empty" class="empty" hidden></p>
+      <div class="foot-actions"><a id="exportLink" class="link" href="/api/export.csv">تصدير CSV</a></div>
+    </section>
+
+    <!-- Upload -->
+    <section class="view" data-view="upload" hidden>
+      <div class="up-grid">
+        <div>
+          <h2>رفع ملف الرادار</h2>
+          <p class="mute">ارفع ملف الرادار اليومي (JSON كما يصدّره الرادار)، أو ملف CSV بالأعمدة الموضحة. تتم مراجعة الملف أولاً، ولا يُضاف شيء قبل أن تؤكد. الشركات الموجودة تتحدث بياناتها ولا تتكرر.</p>
+          <label id="drop" class="drop" tabindex="0">
+            <input id="file" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" hidden>
+            <strong>اسحب الملف هنا أو اضغط للاختيار</strong>
+            <span class="mute">CSV أو JSON · حتى 1,000 شركة في الملف</span>
+          </label>
+          <details class="paste">
+            <summary>أو الصق المحتوى مباشرة</summary>
+            <textarea id="pasteBox" rows="6" dir="ltr" placeholder="company,website,email,subject,body,..."></textarea>
+            <button id="pasteBtn" class="btn ghost sm" type="button">مراجعة المحتوى</button>
+          </details>
+        </div>
+        <aside class="help">
+          <h3>الصيغ المقبولة</h3>
+          <p class="mute"><b>ملف الرادار JSON</b> (schema 1.0) يُقرأ كما هو. المفتاح <code>opportunity_id</code>، والشركة بلا إيميل تُضاف ولا تُرسل حتى تضيف إيميلها.</p>
+          <p class="mute"><b>أو CSV أو قائمة JSON بسيطة:</b></p>
+          <p class="mute">الأعمدة الإلزامية: <code>company</code> <code>email</code> <code>subject</code> <code>body</code></p>
+          <p class="mute">الاختيارية: <code>website</code> <code>country</code> <code>sector</code> <code>contact_name</code> <code>contact_role</code> <code>linkedin</code> <code>language</code> <code>score</code> <code>reason</code> <code>source_url</code></p>
+          <p class="mute">تُقبل أسماء أعمدة قريبة أيضاً (مثل <code>Company Name</code> أو <code dir="rtl" style="font-family:inherit">الشركة</code>).</p>
+          <div class="dl">
+            <a class="btn ghost sm" href="/radar-template.csv" download>نموذج CSV</a>
+            <a class="btn ghost sm" href="/radar-template.json" download>نموذج JSON</a>
+          </div>
+        </aside>
+      </div>
+
+      <div id="preview" hidden>
+        <div class="bar">
+          <div><h3 id="pvTitle"></h3><p id="pvSummary" class="mute"></p></div>
+          <div class="bulk">
+            <button id="pvCancel" class="btn ghost sm" type="button">إلغاء</button>
+            <button id="pvConfirm" class="btn primary" type="button">إضافة للقائمة</button>
+          </div>
+        </div>
+        <div class="pv-table" id="pvRows"></div>
+      </div>
+    </section>
+
+    <!-- Batches -->
+    <section class="view" data-view="batches" hidden>
+      <h2>سجل الملفات</h2>
+      <div class="simple-table" id="batchRows"></div>
+    </section>
+
+    <!-- Suppression -->
+    <section class="view" data-view="suppression" hidden>
+      <h2>قائمة الإيقاف</h2>
+      <p class="mute">عناوين لا تُرسل لها أي رسالة: من ألغى اشتراكه عبر الرابط في أسفل الرسالة، أو من أضفته يدوياً.</p>
+      <form id="suppForm" class="inline-form">
+        <input id="suppEmail" type="email" dir="ltr" placeholder="name@company.com" required>
+        <button class="btn ghost sm" type="submit">إضافة</button>
+      </form>
+      <div class="simple-table" id="suppRows"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Editor drawer -->
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-bg" data-close></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="drawer-head">
+      <div>
+        <h3 id="dTitle"></h3>
+        <p id="dMeta" class="mute"></p>
+      </div>
+      <button class="btn ghost sm" type="button" data-close aria-label="إغلاق">إغلاق</button>
+    </div>
+    <div class="drawer-body">
+      <div id="dBrief" class="brief"></div>
+      <div class="two">
+        <label class="field"><span>الاسم</span><input id="dName" dir="auto"></label>
+        <label class="field"><span>المنصب</span><input id="dRole" dir="auto"></label>
+      </div>
+      <label class="field"><span>الإيميل</span><input id="dEmail" type="email" dir="ltr"></label>
+      <label class="field"><span>الموضوع</span><input id="dSubject" dir="auto"></label>
+      <label class="field"><span>نص الرسالة</span><textarea id="dBody" rows="14" dir="auto"></textarea></label>
+      <p class="mute small">يُضاف تلقائياً في أسفل الرسالة سطر صغير برابط إلغاء الاشتراك. بعد تعديل الرسالة هنا لن يغيّرها أي ملف رادار لاحق.</p>
+      <label class="field"><span>ملاحظات داخلية</span><textarea id="dNotes" rows="3" dir="auto" placeholder="لا تُرسل، للفريق فقط"></textarea></label>
+      <p id="dErr" class="err" role="alert"></p>
+    </div>
+    <div class="drawer-foot">
+      <div class="left">
+        <button id="dSave" class="btn ghost sm" type="button">حفظ التعديل</button>
+        <select id="dStatus" aria-label="تغيير الحالة">
+          <option value="">تغيير الحالة…</option>
+          <option value="new">جديد</option>
+          <option value="skipped">مستبعد</option>
+          <option value="replied">ردّ</option>
+        </select>
+        <button id="dDelete" class="btn ghost sm danger" type="button">حذف</button>
+      </div>
+      <button id="dSend" class="btn primary" type="button">إرسال الآن</button>
+    </div>
+  </aside>
+</div>
+
+<!-- Confirm dialog -->
+<div id="confirm" class="modal" hidden>
+  <div class="drawer-bg" data-cancel></div>
+  <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="cTitle">
+    <h3 id="cTitle"></h3>
+    <p id="cText" class="mute"></p>
+    <div class="modal-actions">
+      <button class="btn ghost sm" type="button" data-cancel>إلغاء</button>
+      <button id="cOk" class="btn primary" type="button">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
