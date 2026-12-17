@@ -3,7 +3,8 @@
 The official website of **Start Growth**, a Saudi market entry and growth advisory firm, part of Start Studio.
 It is in English (the default) and Arabic (right to left), with light and dark themes.
 
-It is a static site: plain HTML, CSS and JavaScript with no build step and no dependencies.
+The public site is static: plain HTML, CSS and JavaScript with no build step.
+The internal outreach dashboard lives at `/admin`, with a small API in `api/` and `lib/` (see [admin/README.md](admin/README.md)).
 
 ## Structure
 
@@ -29,18 +30,17 @@ Sections such as `#approach`, `#faq` and each service (`#market-intelligence`, �
 
 ## Run locally
 
-Open `index.html` in a browser, or serve the folder:
-
 ```
-python3 -m http.server 8080
+npm install
+npm run dev     # site on http://localhost:3000, dashboard on /admin
 ```
 
 ## Deploy
 
-Any static host works (GitHub Pages, Netlify, Vercel, Cloudflare Pages).
+Hosted on **Vercel** (framework preset *Other*, no build command, repo root as output). `vercel.json` routes `/api/*` and `/u/*` to the dashboard's function; everything else is served as static files.
+Setup of the dashboard (database, email, admin login) is in [admin/README.md](admin/README.md).
 
-**GitHub Pages:** Settings → Pages → Deploy from a branch → `main` / root.
-For the custom domain `growth.startstudio.sa`, add it under Pages → Custom domain (GitHub creates a `CNAME` file) and point a DNS `CNAME` record for `growth` to `<your-user>.github.io`.
+**Domain:** add `growth.startstudio.sa` in Vercel → Settings → Domains and point the Cloudflare `growth` CNAME to the target Vercel shows.
 
 ## Before launch
 

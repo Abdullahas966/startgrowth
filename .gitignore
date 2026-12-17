@@ -4,3 +4,8 @@ Thumbs.db
 node_modules/
 .vscode/
 .idea/
+node_modules/
+.vercel/
+.env*
+.pglite/
+!.env.example

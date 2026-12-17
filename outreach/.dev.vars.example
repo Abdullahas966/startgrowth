@@ -1,5 +1,0 @@
-ADMIN_PASSWORD=change-me
-SESSION_SECRET=replace-with-a-long-random-string
-RESEND_API_KEY=re_xxxxxxxx
-IMPORT_TOKEN=optional-long-random-string
-DRY_RUN=1

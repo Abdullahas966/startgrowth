@@ -10,13 +10,13 @@
     daily_limit: "وصلت للحد اليومي للإرسال. أكمل غداً أو ارفع DAILY_LIMIT.",
     suppressed: "هذا العنوان في قائمة الإيقاف، فتم استبعاده.",
     already_sent: "أُرسلت هذه الرسالة من قبل.",
-    email_not_configured: "الإرسال غير مفعّل بعد: أضف RESEND_API_KEY و FROM_EMAIL.",
+    email_not_configured: "الإرسال غير مفعّل بعد: أضف RESEND_API_KEY و FROM_EMAIL في إعدادات Vercel.",
     send_failed: "فشل الإرسال",
     bad_email: "الإيميل غير صحيح.",
     email_exists: "هذا الإيميل موجود في القائمة.",
     unauthorized: "انتهت الجلسة، سجّل الدخول من جديد.",
-    wrong_password: "كلمة المرور غير صحيحة.",
-    not_configured: "لم تُضبط كلمة المرور في الخادم بعد.",
+    wrong_password: "الإيميل أو كلمة المرور غير صحيحة.",
+    not_configured: "لم يُضبط حساب الأدمن في إعدادات الخادم بعد (ADMIN_EMAIL و ADMIN_PASSWORD).",
     too_many_rows: "الملف فيه أكثر من 1,000 صف.",
     no_email: "لا يوجد إيميل لهذه الشركة. أضفه من نافذة المعاينة أولاً.",
     no_draft: "لا توجد رسالة جاهزة. اكتب الموضوع والنص أولاً.",
@@ -84,11 +84,12 @@
   function showLogin() {
     $("#app").hidden = true;
     $("#login").hidden = false;
-    $("#pw").focus();
+    ($("#loginEmail").value ? $("#pw") : $("#loginEmail")).focus();
   }
   async function boot() {
-    const { authed } = await api("/api/session");
+    const { authed, email } = await api("/api/session");
     if (!authed) return showLogin();
+    $("#logout").title = email || "";
     $("#login").hidden = true;
     $("#app").hidden = false;
     route();
@@ -101,7 +102,7 @@
     const btn = e.submitter || $("#loginForm button");
     btn.disabled = true;
     try {
-      await api("/api/login", { method: "POST", body: { password: $("#pw").value } });
+      await api("/api/login", { method: "POST", body: { email: $("#loginEmail").value, password: $("#pw").value } });
       $("#pw").value = "";
       boot();
     } catch (err) { $("#loginErr").textContent = err.message; }
@@ -134,7 +135,7 @@
       <div class="stat"><b>${nf.format(s.by_status.failed + s.by_status.skipped)}</b><span>فشل أو مستبعد</span></div>`;
     const banner = $("#banner");
     if (s.dry_run) { banner.hidden = false; banner.innerHTML = "<b>وضع التجربة مفعّل:</b> الإرسال يُسجَّل فقط ولا تخرج أي رسالة فعلاً (DRY_RUN=1)."; }
-    else if (!s.configured) { banner.hidden = false; banner.innerHTML = "<b>الإرسال غير مفعّل:</b> أضف مفتاح Resend وعنوان المرسل في إعدادات الخادم."; }
+    else if (!s.configured) { banner.hidden = false; banner.innerHTML = "<b>الإرسال غير مفعّل:</b> أضف RESEND_API_KEY و FROM_EMAIL في إعدادات Vercel."; }
     else banner.hidden = true;
   }
 
