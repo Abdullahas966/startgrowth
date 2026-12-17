@@ -5,21 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>لوحة الاستهداف · ستارت قروث</title>
-<link rel="icon" href="/palm.svg" type="image/svg+xml">
+<link rel="icon" href="/admin/palm.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/admin/app.css">
 </head>
 <body>
 
 <!-- Login -->
 <section id="login" class="login" hidden>
   <form id="loginForm" class="login-card">
-    <img src="/palm.svg" alt="" width="40" height="40">
+    <img src="/admin/palm.svg" alt="" width="40" height="40">
     <h1>لوحة الاستهداف</h1>
     <p class="mute">ستارت قروث · دخول الإدارة</p>
-    <label class="field"><span>كلمة المرور</span><input id="pw" type="password" autocomplete="current-password" required></label>
+    <label class="field"><span>الإيميل</span><input id="loginEmail" type="email" dir="ltr" autocomplete="username" required></label>
+    <label class="field"><span>كلمة المرور</span><input id="pw" type="password" dir="ltr" autocomplete="current-password" required></label>
     <button class="btn primary" type="submit">دخول</button>
     <p id="loginErr" class="err" role="alert"></p>
   </form>
@@ -29,14 +30,14 @@
 <div id="app" hidden>
   <header class="top">
     <div class="wrap top-in">
-      <a class="brand" href="#list"><img src="/palm.svg" alt="" width="26" height="26"><span>ستارت قروث</span><em>لوحة الاستهداف</em></a>
+      <a class="brand" href="/admin#list"><img src="/admin/palm.svg" alt="" width="26" height="26"><span>ستارت قروث</span><em>لوحة الاستهداف</em></a>
       <nav class="tabs" role="tablist">
         <a href="#list" data-tab="list">قائمة الاستهداف</a>
         <a href="#upload" data-tab="upload">رفع ملف اليوم</a>
         <a href="#batches" data-tab="batches">السجل</a>
         <a href="#suppression" data-tab="suppression">قائمة الإيقاف</a>
       </nav>
-      <button id="logout" class="btn ghost sm" type="button">خروج</button>
+      <button id="logout" class="btn ghost sm" type="button" title="">خروج</button>
     </div>
   </header>
 
@@ -104,8 +105,8 @@
           <p class="mute">الاختيارية: <code>website</code> <code>country</code> <code>sector</code> <code>contact_name</code> <code>contact_role</code> <code>linkedin</code> <code>language</code> <code>score</code> <code>reason</code> <code>source_url</code></p>
           <p class="mute">تُقبل أسماء أعمدة قريبة أيضاً (مثل <code>Company Name</code> أو <code dir="rtl" style="font-family:inherit">الشركة</code>).</p>
           <div class="dl">
-            <a class="btn ghost sm" href="/radar-template.csv" download>نموذج CSV</a>
-            <a class="btn ghost sm" href="/radar-template.json" download>نموذج JSON</a>
+            <a class="btn ghost sm" href="/admin/radar-template.csv" download>نموذج CSV</a>
+            <a class="btn ghost sm" href="/admin/radar-template.json" download>نموذج JSON</a>
           </div>
         </aside>
       </div>
@@ -196,6 +197,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="/app.js"></script>
+<script src="/admin/app.js"></script>
 </body>
 </html>
