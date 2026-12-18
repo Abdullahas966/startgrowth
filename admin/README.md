@@ -16,7 +16,7 @@ It is hosted on **Vercel** with the rest of the site:
 
 - **Daily upload.** Drop the radar's JSON report (or a CSV). The file is checked first: new companies, updates to companies already in the list, companies without an email, incomplete rows and unsubscribed addresses are shown before anything is saved.
 - **Target list.** Filter by status (new, sent, failed, skipped, replied), priority, file, or search. Open a row to see the radar's brief and edit the subject, body, email and internal notes before sending. Companies whose domain was already emailed are flagged.
-- **Send.** One button per row, or select several and send them one after another. Each email goes from `FROM_EMAIL` with replies to `REPLY_TO`, as plain text and simple HTML, with a one-line unsubscribe link at the bottom and the `List-Unsubscribe` headers that Gmail and Outlook expect. A daily cap (`DAILY_LIMIT`, Riyadh day) stops sending for the day.
+- **Send.** One button per row, or select several and send them one after another. Each email goes from `FROM_EMAIL` with replies to `REPLY_TO`, as plain text and simple HTML, followed by the Start Growth signature (`assets/email/signature.html`). No unsubscribe footer by default, so it reads as a personal email (`UNSUBSCRIBE_LINK=1` turns it on). A daily cap (`DAILY_LIMIT`, Riyadh day) stops sending for the day.
 - **Unsubscribe and suppression.** The link in each email opens a page with an unsubscribe button. Unsubscribed addresses, and any address added by hand, are never emailed again, even if the radar finds them later.
 - **History and export.** Every upload is logged. The list exports to CSV.
 - **Ready for automation.** `POST /api/import` also accepts `Authorization: Bearer <IMPORT_TOKEN>`, so a script can push the radar's file every morning instead of a person uploading it.
@@ -49,6 +49,9 @@ It is hosted on **Vercel** with the rest of the site:
 | `FROM_EMAIL` | no | default `Start Growth <SMTP_USER>`; with Zoho it must be the mailbox itself or one of its aliases |
 | `REPLY_TO` | no | default `SMTP_USER` |
 | `DAILY_LIMIT` | no | default `40` |
+| `UNSUBSCRIBE_LINK` | no | `1` adds an unsubscribe line and List-Unsubscribe headers (off by default so emails read as personal; replies like "not interested" can be added to the stop list by hand) |
+| `SIGNATURE` | no | `off` sends without the signature; by default the site's `assets/email/signature.html` is added under every email |
+| `SIGNATURE_URL` | no | another address for the signature HTML |
 | `DRY_RUN` | no | `1` records sends without emailing anyone |
 | `ADMIN_USERS` | no | more admins: `email:password,email:password` |
 | `IMPORT_TOKEN` | no | for automated imports later |
