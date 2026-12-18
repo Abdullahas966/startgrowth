@@ -2,12 +2,15 @@
   "name": "start-growth",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node scripts/dev-server.js"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.0"
+    "@neondatabase/serverless": "^1.0.0",
+    "nodemailer": "^10.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0"
