@@ -46,8 +46,8 @@ It is hosted on **Vercel** with the rest of the site:
 | `SMTP_HOST` | no | default `smtppro.zoho.com`; copy the exact host from Zoho Mail → Settings → Mail Accounts → SMTP (it differs by data center) |
 | `SMTP_PORT` | no | default `465` (SSL); `587` for STARTTLS |
 | `RESEND_API_KEY` | no | only if sending through Resend instead of Zoho |
-| `FROM_EMAIL` | no | default `Start Growth <growth@startstudio.sa>`; with Zoho it must be the mailbox itself or one of its aliases |
-| `REPLY_TO` | no | default `growth@startstudio.sa` |
+| `FROM_EMAIL` | no | default `Start Growth <SMTP_USER>`; with Zoho it must be the mailbox itself or one of its aliases |
+| `REPLY_TO` | no | default `SMTP_USER` |
 | `DAILY_LIMIT` | no | default `40` |
 | `DRY_RUN` | no | `1` records sends without emailing anyone |
 | `ADMIN_USERS` | no | more admins: `email:password,email:password` |
