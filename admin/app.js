@@ -10,7 +10,7 @@
     daily_limit: "وصلت للحد اليومي للإرسال. أكمل غداً أو ارفع DAILY_LIMIT.",
     suppressed: "هذا العنوان في قائمة الإيقاف، فتم استبعاده.",
     already_sent: "أُرسلت هذه الرسالة من قبل.",
-    email_not_configured: "الإرسال غير مفعّل بعد: أضف RESEND_API_KEY و FROM_EMAIL في إعدادات Vercel.",
+    email_not_configured: "الإرسال غير مفعّل بعد: أضف SMTP_USER و SMTP_PASS (بريد Zoho) في إعدادات Vercel.",
     send_failed: "فشل الإرسال",
     bad_email: "الإيميل غير صحيح.",
     email_exists: "هذا الإيميل موجود في القائمة.",
@@ -135,7 +135,7 @@
       <div class="stat"><b>${nf.format(s.by_status.failed + s.by_status.skipped)}</b><span>فشل أو مستبعد</span></div>`;
     const banner = $("#banner");
     if (s.dry_run) { banner.hidden = false; banner.innerHTML = "<b>وضع التجربة مفعّل:</b> الإرسال يُسجَّل فقط ولا تخرج أي رسالة فعلاً (DRY_RUN=1)."; }
-    else if (!s.configured) { banner.hidden = false; banner.innerHTML = "<b>الإرسال غير مفعّل:</b> أضف RESEND_API_KEY و FROM_EMAIL في إعدادات Vercel."; }
+    else if (!s.configured) { banner.hidden = false; banner.innerHTML = "<b>الإرسال غير مفعّل:</b> أضف SMTP_USER و SMTP_PASS (بريد Zoho) في إعدادات Vercel."; }
     else banner.hidden = true;
   }
 

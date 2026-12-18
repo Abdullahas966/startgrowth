@@ -10,7 +10,7 @@ It is hosted on **Vercel** with the rest of the site:
 - `api/handler.js` one Vercel Function that answers `/api/*` and `/u/*` (unsubscribe links), see `vercel.json`
 - `lib/outreach.js` the API, import checks, sending and unsubscribe pages; `lib/db.js` and `lib/schema.js` the database
 - Database: **Neon Postgres** from the Vercel Marketplace (free plan). Tables are created automatically on the first request.
-- Email: **[Resend](https://resend.com)** (free plan: 3,000 emails a month, 100 a day).
+- Email: sent from the **Zoho Mail** mailbox over SMTP (`SMTP_USER` / `SMTP_PASS`), so emails go out from growth@startstudio.sa and appear in its Sent folder. [Resend](https://resend.com) still works as an alternative if the SMTP settings are empty.
 
 ## What it does
 
@@ -41,8 +41,12 @@ It is hosted on **Vercel** with the rest of the site:
 | `ADMIN_PASSWORD` | yes | a strong password |
 | `SESSION_SECRET` | yes | a long random string (signs logins and unsubscribe links) |
 | `DATABASE_URL` | yes | added for you by the Neon integration |
-| `RESEND_API_KEY` | to send | Resend → API Keys, *Sending access* |
-| `FROM_EMAIL` | no | default `Start Growth <growth@startstudio.sa>` |
+| `SMTP_USER` | to send | the Zoho mailbox, e.g. `growth@startstudio.sa` |
+| `SMTP_PASS` | to send | a Zoho **app password** for that mailbox (not the normal password) |
+| `SMTP_HOST` | no | default `smtppro.zoho.com`; copy the exact host from Zoho Mail → Settings → Mail Accounts → SMTP (it differs by data center) |
+| `SMTP_PORT` | no | default `465` (SSL); `587` for STARTTLS |
+| `RESEND_API_KEY` | no | only if sending through Resend instead of Zoho |
+| `FROM_EMAIL` | no | default `Start Growth <growth@startstudio.sa>`; with Zoho it must be the mailbox itself or one of its aliases |
 | `REPLY_TO` | no | default `growth@startstudio.sa` |
 | `DAILY_LIMIT` | no | default `40` |
 | `DRY_RUN` | no | `1` records sends without emailing anyone |
@@ -57,7 +61,12 @@ Changing a variable takes effect on the next deployment (Deployments → Redeplo
 1. **Vercel:** Add New → Project → import `Abdullahas966/startgrowth`. Framework preset *Other*, no build command, output directory left empty (the repo root). Deploy.
 2. **Database:** in the project → Storage → Create → *Neon* (free). Connect it to the project; it adds `DATABASE_URL`.
 3. **Variables:** add `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SESSION_SECRET` (and `DRY_RUN=1` for a first test), then Redeploy. Open `<project>.vercel.app/admin` and sign in.
-4. **Email:** Resend → Domains → add `startstudio.sa`, add the DNS records it lists in Cloudflare (they do not touch your current mailbox), create an API key, add `RESEND_API_KEY`, remove `DRY_RUN`, Redeploy.
+4. **Email (Zoho):**
+   - Zoho Mail → Settings → Mail Accounts → the mailbox → make sure **IMAP/SMTP access** is on, and note the SMTP host shown there.
+   - Zoho Accounts (accounts.zoho.com or your data center's address) → Security → **App Passwords** → generate one named "Start Growth admin".
+   - In Vercel add `SMTP_USER`, `SMTP_PASS` and, if the host is not `smtppro.zoho.com`, `SMTP_HOST`. Remove `DRY_RUN`, Redeploy.
+   - Check that startstudio.sa has Zoho's SPF and DKIM records in Cloudflare (Zoho Admin Console → Domains → Email configuration), so emails land in the inbox.
+   - Zoho limits external sending per hour (50 to 500, by reputation) and does not allow bulk mailing; the dashboard sends one email at a time with a daily cap (`DAILY_LIMIT`, 40 by default). Raise it slowly.
 5. **Domain:** Vercel → Settings → Domains → add `growth.startstudio.sa`. In Cloudflare DNS change the `growth` CNAME from `abdullahas966.github.io` to the target Vercel shows (DNS only, grey cloud). Then turn off GitHub Pages in the repo settings.
 
 ## Run locally
