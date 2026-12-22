@@ -32,10 +32,12 @@
     <div class="wrap top-in">
       <a class="brand" href="/admin#list"><img src="/admin/palm.svg" alt="" width="26" height="26"><span>ستارت قروث</span><em>لوحة الاستهداف</em></a>
       <nav class="tabs" role="tablist">
-        <a href="#list" data-tab="list">قائمة الاستهداف</a>
-        <a href="#upload" data-tab="upload">رفع ملف اليوم</a>
-        <a href="#batches" data-tab="batches">السجل</a>
-        <a href="#suppression" data-tab="suppression">قائمة الإيقاف</a>
+        <a href="#list" data-tab="list">الفرص</a>
+        <a href="#schedule" data-tab="schedule">الجدولة</a>
+        <a href="#campaign" data-tab="campaign">حملة الـ100</a>
+        <a href="#upload" data-tab="upload">رفع ملف</a>
+        <a href="#reports" data-tab="reports">التقارير</a>
+        <a href="#suppression" data-tab="suppression">قائمة المنع</a>
       </nav>
       <button id="logout" class="btn ghost sm" type="button" title="">خروج</button>
     </div>
@@ -46,33 +48,51 @@
   <main class="wrap">
     <section class="stats" id="stats" aria-live="polite"></section>
 
-    <!-- Target list -->
+    <!-- Opportunities -->
     <section class="view" data-view="list">
+      <div class="seg wide" id="stageSeg" role="group" aria-label="المرحلة">
+        <button data-stage="ready" class="on">جاهزة للاعتماد</button>
+        <button data-stage="discovered">مكتشفة</button>
+        <button data-stage="approved">معتمدة</button>
+        <button data-stage="scheduled">مجدولة</button>
+        <button data-stage="sent">تم الإرسال</button>
+        <button data-stage="pipeline">ردود وما بعدها</button>
+        <button data-stage="dnc">ممنوع التواصل</button>
+        <button data-stage="all">الكل</button>
+      </div>
       <div class="bar">
         <div class="filters">
-          <div class="seg" id="statusSeg" role="group" aria-label="الحالة">
-            <button data-status="new" class="on">جديد</button>
-            <button data-status="sent">مُرسل</button>
-            <button data-status="failed">فشل</button>
-            <button data-status="skipped">مستبعد</button>
-            <button data-status="replied">ردّ</button>
-            <button data-status="all">الكل</button>
-          </div>
-          <select id="batchSel" aria-label="الملف"><option value="">كل الملفات</option></select>
-          <select id="prioSel" aria-label="الأولوية"><option value="">كل الأولويات</option><option value="high">عالية</option><option value="review">مراجعة</option><option value="watch">مراقبة</option></select>
           <input id="search" type="search" placeholder="بحث: شركة، إيميل، قطاع، دولة">
+          <select id="fSector" aria-label="القطاع"><option value="">كل القطاعات</option></select>
+          <select id="fCountry" aria-label="الدولة"><option value="">كل الدول</option></select>
+          <select id="fGrade" aria-label="جودة الإيميل"><option value="">جودة الإيميل</option><option value="A">A · مؤسس أو صاحب قرار</option><option value="B">B · مسؤول توسع أو شراكات</option><option value="C">C · إيميل قسم</option><option value="watch">مراقبة فقط</option></select>
+          <select id="fTrack" aria-label="مسار التوسع"><option value="">كل المسارات</option><option value="global">عالمي</option><option value="regional">إقليمي</option><option value="saudi">سعودي</option></select>
+          <select id="fScore" aria-label="التقييم"><option value="">كل التقييمات</option><option value="80">80 فأعلى</option><option value="70">70 فأعلى</option><option value="60">60 فأعلى</option></select>
+          <select id="fBatch" aria-label="التقرير"><option value="">كل التقارير</option></select>
         </div>
+      </div>
+      <div class="bulkbar" id="bulkbar">
+        <span id="selCount" class="mute">حدّد فرصاً لتنفيذ إجراء جماعي</span>
         <div class="bulk">
-          <span id="selCount" class="mute"></span>
-          <button id="bulkSkip" class="btn ghost sm" type="button" disabled>استبعاد المحدد</button>
-          <button id="bulkSend" class="btn primary" type="button" disabled>إرسال المحدد</button>
+          <button id="bApprove" class="btn ghost sm" type="button" disabled>اعتماد</button>
+          <button id="bSchedule" class="btn ghost sm" type="button" disabled>جدولة تلقائية</button>
+          <button id="bUnapprove" class="btn ghost sm" type="button" disabled>إلغاء الاعتماد</button>
+          <select id="bStage" aria-label="نقل إلى مرحلة" disabled>
+            <option value="">نقل إلى…</option>
+            <option value="discovered">فرصة مكتشفة</option>
+            <option value="meeting">اجتماع</option>
+            <option value="proposal">عرض تجاري</option>
+            <option value="won">عميل فعلي</option>
+            <option value="dnc">ممنوع التواصل</option>
+          </select>
+          <button id="bSend" class="btn primary sm" type="button" disabled>إرسال الآن</button>
         </div>
       </div>
 
       <div class="table" id="table">
         <div class="thead">
           <label class="cb"><input type="checkbox" id="selAll" aria-label="تحديد الكل"></label>
-          <span>الشركة</span><span>جهة الاتصال</span><span>الموضوع</span><span>الحالة</span><span></span>
+          <span>الشركة</span><span>جهة الاتصال</span><span>الرسالة</span><span>المرحلة</span><span></span>
         </div>
         <div id="rows"></div>
       </div>
@@ -80,16 +100,59 @@
       <div class="foot-actions"><a id="exportLink" class="link" href="/api/export.csv">تصدير CSV</a></div>
     </section>
 
+    <!-- Scheduling -->
+    <section class="view" data-view="schedule" hidden>
+      <div class="sched-head">
+        <div>
+          <h2>الجدولة</h2>
+          <p class="mute">تُرسل الرسائل المعتمدة فقط، في نافذتين بتوقيت المستلم: 09:15 إلى 10:15 صباحاً، و1:30 إلى 2:30 ظهراً، في أيام العمل وخارج العطل الرسمية لدولته.</p>
+        </div>
+        <div class="sched-ctl">
+          <label class="switch"><input type="checkbox" id="pauseAll"><span>إيقاف كل الإرسال المجدول</span></label>
+          <label class="inline"><span>الحد اليومي</span><input id="dailyLimit" type="number" min="1" max="500" dir="ltr"></label>
+          <button id="runNow" class="btn ghost sm" type="button">تشغيل الإرسال المستحق الآن</button>
+        </div>
+      </div>
+      <p id="schedStatus" class="note"></p>
+      <h3 class="sec">المجدولة <span id="schedCount" class="mute"></span></h3>
+      <div class="simple-table sched" id="schedRows"></div>
+      <h3 class="sec">تحتاج جدولة يدوية <span id="manualCount" class="mute"></span></h3>
+      <p class="mute small">معتمدة بلا موعد: لم يحدد الرادار وقتاً واضحاً، أو منطقة المستلم الزمنية غير مؤكدة، أو تعذّر الإرسال.</p>
+      <div class="simple-table sched" id="manualRows"></div>
+    </section>
+
+    <!-- Road to 100 + analytics -->
+    <section class="view" data-view="campaign" hidden>
+      <div id="road" class="road"></div>
+      <details class="baseline">
+        <summary>أرقام البداية والهدف</summary>
+        <p class="mute small">هذه أرقام ما قبل اللوحة (رسائل أُرسلت من البريد مباشرة). تُضاف إليها الرسائل الأولى المرسلة من اللوحة. لا تُحسب المتابعات ولا رسائل التجربة ولا الفرص غير المرسلة.</p>
+        <form id="baseForm" class="base-grid">
+          <label class="field"><span>الهدف</span><input name="target" type="number" min="1" dir="ltr"></label>
+          <label class="field"><span>أُرسل سابقاً</span><input name="baseline_sent" type="number" min="0" dir="ltr"></label>
+          <label class="field"><span>ردود سابقة</span><input name="baseline_replies" type="number" min="0" dir="ltr"></label>
+          <label class="field"><span>إيجابية</span><input name="baseline_positive" type="number" min="0" dir="ltr"></label>
+          <label class="field"><span>سلبية</span><input name="baseline_negative" type="number" min="0" dir="ltr"></label>
+          <label class="field"><span>طلبات إيقاف</span><input name="baseline_unsubscribe" type="number" min="0" dir="ltr"></label>
+          <button class="btn ghost sm" type="submit">حفظ</button>
+        </form>
+      </details>
+      <h2 class="sec">تحليلات الأداء</h2>
+      <p class="mute small">مبنية على الرسائل المرسلة فعلاً من اللوحة والردود المسجلة عليها، لا على الفرص المكتشفة.</p>
+      <div id="funnel" class="funnel"></div>
+      <div id="analytics" class="an-grid"></div>
+    </section>
+
     <!-- Upload -->
     <section class="view" data-view="upload" hidden>
       <div class="up-grid">
         <div>
           <h2>رفع ملف الرادار</h2>
-          <p class="mute">ارفع ملف الرادار اليومي (JSON كما يصدّره الرادار)، أو ملف CSV بالأعمدة الموضحة. تتم مراجعة الملف أولاً، ولا يُضاف شيء قبل أن تؤكد. الشركات الموجودة تتحدث بياناتها ولا تتكرر.</p>
+          <p class="mute">ارفع ملف الرادار (JSON كما يصدّره الرادار) أو CSV. تتم مراجعة الملف أولاً ولا يُضاف شيء قبل أن تؤكد. يمكن رفع أكثر من دفعة في اليوم نفسه. الشركة الموجودة (بنفس النطاق) تتحدث درجتها وبياناتها، ويبقى سجل تواصلها وملاحظاتها ورسالتها المعدلة كما هي. لا تُرسل أي رسالة عند الاستيراد.</p>
           <label id="drop" class="drop" tabindex="0">
             <input id="file" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" hidden>
             <strong>اسحب الملف هنا أو اضغط للاختيار</strong>
-            <span class="mute">CSV أو JSON · حتى 1,000 شركة في الملف</span>
+            <span class="mute">JSON أو CSV · حتى 1,000 شركة في الملف</span>
           </label>
           <details class="paste">
             <summary>أو الصق المحتوى مباشرة</summary>
@@ -99,11 +162,9 @@
         </div>
         <aside class="help">
           <h3>الصيغ المقبولة</h3>
-          <p class="mute"><b>ملف الرادار JSON</b> (schema 1.0) يُقرأ كما هو. المفتاح <code>opportunity_id</code>، والشركة بلا إيميل تُضاف ولا تُرسل حتى تضيف إيميلها.</p>
-          <p class="mute"><b>أو CSV أو قائمة JSON بسيطة:</b></p>
-          <p class="mute">الأعمدة الإلزامية: <code>company</code> <code>email</code> <code>subject</code> <code>body</code></p>
-          <p class="mute">الاختيارية: <code>website</code> <code>country</code> <code>sector</code> <code>contact_name</code> <code>contact_role</code> <code>linkedin</code> <code>language</code> <code>score</code> <code>reason</code> <code>source_url</code></p>
-          <p class="mute">تُقبل أسماء أعمدة قريبة أيضاً (مثل <code>Company Name</code> أو <code dir="rtl" style="font-family:inherit">الشركة</code>).</p>
+          <p class="mute"><b>ملف الرادار JSON</b> (schema 1.0) يُقرأ كما هو. يُقرأ موعد الإرسال المقترح من <code>next_action_ar</code>.</p>
+          <p class="mute"><b>أو CSV أو قائمة JSON بسيطة:</b> الأعمدة الإلزامية <code>company</code> <code>email</code> <code>subject</code> <code>body</code></p>
+          <p class="mute">الاختيارية: <code>website</code> <code>country</code> <code>sector</code> <code>contact_name</code> <code>contact_role</code> <code>score</code> <code>next_action</code> <code>email_grade</code> <code>track</code> <code>timezone</code> <code>send_at</code></p>
           <div class="dl">
             <a class="btn ghost sm" href="/admin/radar-template.csv" download>نموذج CSV</a>
             <a class="btn ghost sm" href="/admin/radar-template.json" download>نموذج JSON</a>
@@ -111,38 +172,46 @@
         </aside>
       </div>
 
+      <div id="importResult" class="result" hidden></div>
+
       <div id="preview" hidden>
         <div class="bar">
           <div><h3 id="pvTitle"></h3><p id="pvSummary" class="mute"></p></div>
           <div class="bulk">
             <button id="pvCancel" class="btn ghost sm" type="button">إلغاء</button>
-            <button id="pvConfirm" class="btn primary" type="button">إضافة للقائمة</button>
+            <button id="pvConfirm" class="btn primary" type="button">استيراد</button>
           </div>
         </div>
+        <div class="counts" id="pvCounts"></div>
         <div class="pv-table" id="pvRows"></div>
       </div>
     </section>
 
-    <!-- Batches -->
-    <section class="view" data-view="batches" hidden>
-      <h2>سجل الملفات</h2>
+    <!-- Reports -->
+    <section class="view" data-view="reports" hidden>
+      <h2>سجل التقارير المستوردة</h2>
+      <p class="mute">كل ملف رُفع، بنتيجة استيراده ومصادره. اضغط على تقرير لعرض فرصه ومصادره.</p>
       <div class="simple-table" id="batchRows"></div>
+      <div id="batchDetail" class="batch-detail" hidden></div>
     </section>
 
     <!-- Suppression -->
     <section class="view" data-view="suppression" hidden>
-      <h2>قائمة الإيقاف</h2>
-      <p class="mute">عناوين لا تُرسل لها أي رسالة: من ألغى اشتراكه عبر الرابط في أسفل الرسالة، أو من أضفته يدوياً.</p>
-      <form id="suppForm" class="inline-form">
-        <input id="suppEmail" type="email" dir="ltr" placeholder="name@company.com" required>
-        <button class="btn ghost sm" type="submit">إضافة</button>
+      <h2>قائمة منع التواصل</h2>
+      <p class="mute">لا تُرسل أي رسالة لمن في هذه القائمة. يمكن منع إيميل واحد، أو نطاق شركة كامل، أو شركة باسمها. عند الإضافة تُلغى كل رسائلها المجدولة وتنتقل فرصها إلى "ممنوع التواصل". تُفحص القائمة عند الاستيراد وعند الإرسال، والإزالة منها لا تعيد فتح التواصل تلقائياً.</p>
+      <form id="suppForm" class="supp-form">
+        <input id="suppValue" dir="ltr" placeholder="name@company.com أو company.com أو اسم الشركة" required>
+        <select id="suppKind" aria-label="النوع"><option value="">تحديد تلقائي</option><option value="email">إيميل</option><option value="domain">نطاق كامل</option><option value="company">اسم شركة</option></select>
+        <select id="suppReason" aria-label="السبب"><option value="manual">يدوي</option><option value="unsubscribe">طلب إيقاف</option><option value="not_interested">غير مهتم</option><option value="bounced">ارتداد</option><option value="competitor">منافس أو شريك حالي</option></select>
+        <input id="suppNote" placeholder="ملاحظة (اختياري)">
+        <button class="btn primary sm" type="submit">إضافة</button>
       </form>
       <div class="simple-table" id="suppRows"></div>
     </section>
   </main>
 </div>
 
-<!-- Editor drawer -->
+<!-- Opportunity drawer -->
 <div id="drawer" class="drawer" hidden>
   <div class="drawer-bg" data-close></div>
   <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="dTitle">
@@ -154,32 +223,85 @@
       <button class="btn ghost sm" type="button" data-close aria-label="إغلاق">إغلاق</button>
     </div>
     <div class="drawer-body">
+      <div class="d-strip">
+        <label class="mini"><span>المرحلة</span><select id="dStage"></select></label>
+        <label class="mini"><span>جودة الإيميل</span><select id="dGrade"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="watch">مراقبة</option></select></label>
+        <label class="mini"><span>المسار</span><select id="dTrack"><option value="">—</option><option value="global">عالمي</option><option value="regional">إقليمي</option><option value="saudi">سعودي</option></select></label>
+      </div>
+      <p id="dErrTop" class="err" role="alert"></p>
+      <div id="dSchedule" class="d-sched"></div>
       <div id="dBrief" class="brief"></div>
+
+      <h4 class="d-h">جهة الاتصال</h4>
       <div class="two">
         <label class="field"><span>الاسم</span><input id="dName" dir="auto"></label>
         <label class="field"><span>المنصب</span><input id="dRole" dir="auto"></label>
       </div>
       <label class="field"><span>الإيميل</span><input id="dEmail" type="email" dir="ltr"></label>
+
+      <h4 class="d-h">الرسالة <span id="dEdited" class="mute small"></span></h4>
       <label class="field"><span>الموضوع</span><input id="dSubject" dir="auto"></label>
-      <label class="field"><span>نص الرسالة</span><textarea id="dBody" rows="14" dir="auto"></textarea></label>
-      <p class="mute small">يُضاف تلقائياً في أسفل الرسالة سطر صغير برابط إلغاء الاشتراك. بعد تعديل الرسالة هنا لن يغيّرها أي ملف رادار لاحق.</p>
+      <label class="field"><span>نص الرسالة</span><textarea id="dBody" rows="12" dir="auto"></textarea></label>
+      <div class="d-tools">
+        <button id="dPreview" class="btn ghost sm" type="button">معاينة مع التوقيع</button>
+        <button id="dTest" class="btn ghost sm" type="button">إرسال تجربة لبريدي</button>
+        <button id="dOrigBtn" class="btn ghost sm" type="button">المسودة الأصلية</button>
+      </div>
+      <div id="dOrig" class="orig" hidden></div>
+      <p class="mute small">يُضاف التوقيع تلقائياً أسفل الرسالة. أي تعديل على رسالة معتمدة يعيدها إلى "مكتشفة" لتعتمدها من جديد، ولن يغيّرها أي ملف رادار لاحق.</p>
+
+      <div id="dReplyBox">
+        <h4 class="d-h">الردود</h4>
+        <div id="dReplies"></div>
+        <form id="replyForm" class="reply-form">
+          <select id="rCat" required>
+            <option value="">نوع الرد…</option>
+            <option value="interested">مهتم</option>
+            <option value="not_now">ليس الآن</option>
+            <option value="not_interested">غير مهتم</option>
+            <option value="referral">إحالة لشخص آخر</option>
+            <option value="auto_reply">رد آلي</option>
+            <option value="unsubscribe">طلب إيقاف</option>
+            <option value="bounced">ارتداد</option>
+          </select>
+          <input id="rDate" type="datetime-local" dir="ltr" aria-label="وقت الرد">
+          <input id="rNote" dir="auto" placeholder="ملخص الرد (اختياري)">
+          <label class="chk"><input type="checkbox" id="rDomain"> منع نطاق الشركة كاملاً</label>
+          <button class="btn ghost sm" type="submit">تسجيل الرد</button>
+        </form>
+      </div>
+
       <label class="field"><span>ملاحظات داخلية</span><textarea id="dNotes" rows="3" dir="auto" placeholder="لا تُرسل، للفريق فقط"></textarea></label>
+
+      <h4 class="d-h">السجل الزمني</h4>
+      <ol id="dTimeline" class="timeline"></ol>
       <p id="dErr" class="err" role="alert"></p>
     </div>
     <div class="drawer-foot">
       <div class="left">
-        <button id="dSave" class="btn ghost sm" type="button">حفظ التعديل</button>
-        <select id="dStatus" aria-label="تغيير الحالة">
-          <option value="">تغيير الحالة…</option>
-          <option value="new">جديد</option>
-          <option value="skipped">مستبعد</option>
-          <option value="replied">ردّ</option>
-        </select>
+        <button id="dSave" class="btn ghost sm" type="button">حفظ</button>
         <button id="dDelete" class="btn ghost sm danger" type="button">حذف</button>
       </div>
-      <button id="dSend" class="btn primary" type="button">إرسال الآن</button>
+      <div class="right">
+        <button id="dUnapprove" class="btn ghost sm" type="button">إلغاء الاعتماد</button>
+        <button id="dApprove" class="btn primary" type="button">اعتماد</button>
+        <button id="dSend" class="btn primary" type="button">إرسال الآن</button>
+      </div>
     </div>
   </aside>
+</div>
+
+<!-- Email preview -->
+<div id="pvModal" class="modal" hidden>
+  <div class="drawer-bg" data-pvclose></div>
+  <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="pvmTitle">
+    <div class="pvm-head">
+      <h3 id="pvmTitle">معاينة الرسالة</h3>
+      <button class="btn ghost sm" type="button" data-pvclose>إغلاق</button>
+    </div>
+    <dl id="pvmMeta" class="pvm-meta"></dl>
+    <iframe id="pvmFrame" title="معاينة الرسالة" sandbox></iframe>
+  </div>
 </div>
 
 <!-- Confirm dialog -->

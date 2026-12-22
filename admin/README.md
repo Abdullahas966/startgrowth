@@ -14,18 +14,31 @@ It is hosted on **Vercel** with the rest of the site:
 
 ## What it does
 
-- **Daily upload.** Drop the radar's JSON report (or a CSV). The file is checked first: new companies, updates to companies already in the list, companies without an email, incomplete rows and unsubscribed addresses are shown before anything is saved.
-- **Target list.** Filter by status (new, sent, failed, skipped, replied), priority, file, or search. Open a row to see the radar's brief and edit the subject, body, email and internal notes before sending. Companies whose domain was already emailed are flagged.
-- **Send.** One button per row, or select several and send them one after another. Each email goes from `FROM_EMAIL` with replies to `REPLY_TO`, as plain text and simple HTML, followed by the Start Growth signature (`assets/email/signature.html`). No unsubscribe footer by default, so it reads as a personal email (`UNSUBSCRIBE_LINK=1` turns it on). A daily cap (`DAILY_LIMIT`, Riyadh day) stops sending for the day.
-- **Unsubscribe and suppression.** The link in each email opens a page with an unsubscribe button. Unsubscribed addresses, and any address added by hand, are never emailed again, even if the radar finds them later.
-- **History and export.** Every upload is logged. The list exports to CSV.
-- **Ready for automation.** `POST /api/import` also accepts `Authorization: Bearer <IMPORT_TOKEN>`, so a script can push the radar's file every morning instead of a person uploading it.
+- **Import.** Drop the radar's JSON report (or a CSV). Several files a day are fine. The file is checked first and the result is shown as **new, updated, duplicate, excluded, incomplete**. Companies are matched by `opportunity_id` and by **web domain**, so the same company is never added twice. A known company gets its score, signal and sources refreshed, while its contact history, notes, edited message, stage and replies stay as they are. Every report (with its sources) is kept under **التقارير**. Importing never sends anything.
+- **Opportunities.** Each one has a **pipeline stage** (discovered, approved, scheduled, sent, replied, meeting, proposal, won, do not contact) with a **timeline** of every change, a **contact-channel grade** (A founder or decision maker, B expansion or partnerships lead, C a team inbox, Watch), and an **expansion track** (global, regional, Saudi). Filter by stage, sector, country, score, grade, track and report.
+- **Message editor.** Edit subject and body before approval. The radar's original draft is kept next to your edit (and can be restored). Preview the email with the signature, send a test to your own mailbox, approve one or many at once. The exact version that went out is stored.
+- **Smart scheduling.** The suggested time in `next_action_ar` (e.g. "Tuesday 22 Dec 2026, Tallinn 09:45 AM / Riyadh 10:45 AM, test window Morning") becomes an editable appointment when the message is approved. Times are shown in the recipient's time and Riyadh time. Rules: the recipient's working days and public holidays (by country), two local windows **09:15 to 10:15** and **13:30 to 14:30**, sends split between the two windows, the daily limit. A suggestion that breaks a rule moves to the next valid slot; an unclear one (no date, no time, or a country with several time zones) goes to the **manual scheduling** list. Scheduled sends can be edited or cancelled, and all scheduled sending can be paused.
+- **Replies.** Log replies by hand, apart from the send status: interested, not now, not interested, referral, auto reply, unsubscribe, bounced. An unsubscribe request (optionally the whole domain) goes on the suppression list.
+- **Suppression list.** Block an email, a whole company domain, or a company by name. Adding one cancels everything scheduled for it. It is checked on import and on send, and nothing is ever re-enabled by itself. Column is the first entry.
+- **Road to 100.** Progress to the first 100 initial emails, starting from the confirmed numbers before the dashboard (32 sent, 1 negative reply, 1 unsubscribe; editable). Follow-ups, tests and unsent opportunities don't count.
+- **Analytics.** Reply rate by sector, country, email grade, send window, weekday, radar score and expansion track, and the funnel message, reply, meeting, proposal, client. Built from actual sends and logged replies only.
+- **Automation.** `POST /api/import` accepts `Authorization: Bearer <IMPORT_TOKEN>`; `GET /api/cron/send` with `Authorization: Bearer <CRON_SECRET>` sends what is due.
+
+## Scheduled sending
+
+Vercel's free plan runs cron jobs only once a day, so the repo has a GitHub Actions workflow (`.github/workflows/outreach-scheduler.yml`) that calls `/api/cron/send` every 10 minutes. To turn it on:
+
+1. Make a long random string and add it in Vercel as `CRON_SECRET`, then Redeploy.
+2. In GitHub → the repo → Settings → Secrets and variables → Actions, add `OUTREACH_URL` (e.g. `https://growth.startstudio.sa`) and `CRON_SECRET` (the same string).
+
+GitHub may start a run a few minutes late; a send that misses its window is moved to the next valid slot instead of going out at an odd hour. GitHub stops scheduled workflows in a repo with no activity for 60 days; re-enable it from the Actions tab if that happens. On Vercel Pro a Vercel Cron Job calling the same path works too. The **تشغيل الإرسال المستحق الآن** button in the dashboard does the same by hand.
 
 ## The file format
 
 **The radar's own JSON report** (`schema_version` 1.0, with `opportunities`) is read as it is:
 
-- Each opportunity is keyed by `opportunity_id` (e.g. `sa:sensape.com`). A later report **updates** the company instead of adding it twice: score, priority, signal, sources and contact details are refreshed, while what you did here is kept (status, notes, a draft you edited, an email you typed in, send history). This follows the report's `import_policy`.
+- Each opportunity is keyed by `opportunity_id` (e.g. `sa:sensape.com`) and by its domain. A later report **updates** the company instead of adding it twice: score, priority, signal, sources and contact details are refreshed, while what you did here is kept (stage, notes, a draft you edited, an email you typed in, replies, send history). This follows the report's `import_policy`.
+- The suggested send time is read from `recommendation.next_action_ar`. Optional extra fields are used when present, without being required: `recommendation.send_at` (ISO time), `recommendation.send_window`, `contact.timezone`, `contact.email_grade`, `expansion_track`.
 - `recommendation.draft_subject_en` / `draft_body_en` become the email. `next_action_ar`, the signal, the assessment, the sources and the suggested offer are shown on each company's page.
 - A company with no `contact.email` is added but cannot be sent until you type an address.
 - Importing never sends anything. Every send is a click.
@@ -48,7 +61,9 @@ It is hosted on **Vercel** with the rest of the site:
 | `RESEND_API_KEY` | no | only if sending through Resend instead of Zoho |
 | `FROM_EMAIL` | no | default `Start Growth <SMTP_USER>`; with Zoho it must be the mailbox itself or one of its aliases |
 | `REPLY_TO` | no | default `SMTP_USER` |
-| `DAILY_LIMIT` | no | default `40` |
+| `DAILY_LIMIT` | no | default `40`; can also be changed in the dashboard (تبويب الجدولة) |
+| `CRON_SECRET` | for scheduling | a long random string; the scheduler sends it to `/api/cron/send` |
+| `TEST_EMAIL` | no | where "send a test" goes; default `REPLY_TO` |
 | `UNSUBSCRIBE_LINK` | no | `1` adds an unsubscribe line and List-Unsubscribe headers (off by default so emails read as personal; replies like "not interested" can be added to the stop list by hand) |
 | `SIGNATURE` | no | `off` sends without the signature; by default the site's `assets/email/signature.html` is added under every email |
 | `SIGNATURE_URL` | no | another address for the signature HTML |
@@ -84,6 +99,8 @@ Local runs use an in-memory database and `DRY_RUN`, so nothing is kept or emaile
 ## Daily routine
 
 1. Download the radar's file from ChatGPT.
-2. Open `/admin` → **رفع ملف اليوم** → drop the file → check the preview → confirm.
-3. In **قائمة الاستهداف**, open any message you want to adjust, then send one by one or select and send.
-4. When someone replies, set their status to **ردّ**.
+2. Open `/admin` → **رفع ملف** → drop the file → check the result (new, updated, duplicate, excluded) → import.
+3. In **الفرص → جاهزة للاعتماد**, open each message, adjust it if needed, preview it, then approve (one by one or select several). Messages with a clear radar time are scheduled at once; the rest wait in **الجدولة → تحتاج جدولة يدوية**.
+4. The scheduler sends them in the recipient's morning or early-afternoon window. Pause everything from **الجدولة** at any time.
+5. When someone replies, open them and log the reply with its type. An unsubscribe request goes on the suppression list.
+6. Follow progress in **حملة الـ100**.
