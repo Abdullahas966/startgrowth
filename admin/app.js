@@ -186,6 +186,7 @@
     if (s.dry_run) msgs.push("<b>وضع التجربة مفعّل:</b> الإرسال يُسجَّل فقط ولا تخرج أي رسالة فعلاً (DRY_RUN=1).");
     else if (!s.configured) msgs.push("<b>الإرسال غير مفعّل:</b> أضف SMTP_USER و SMTP_PASS (بريد Zoho) في إعدادات Vercel.");
     if (s.paused) msgs.push('<b>الإرسال المجدول موقوف.</b> <a href="#schedule">تشغيله من تبويب الجدولة</a>');
+    else if (s.by_stage.scheduled && !(s.scheduler && s.scheduler.healthy)) msgs.push(`<b>المُرسِل التلقائي لا يعمل${s.scheduler && s.scheduler.last_auto_run ? " منذ " + esc(fmtDate(s.scheduler.last_auto_run)) : ""}:</b> الرسائل المجدولة لن تخرج في مواعيدها. <a href="#schedule">التفاصيل</a>`);
     banner.hidden = !msgs.length;
     banner.innerHTML = msgs.join(" · ");
   }
@@ -699,12 +700,19 @@
     const s = state.stats || await api("/api/stats");
     const lr = s.scheduler && s.scheduler.last_run;
     const split = sched.prospects.reduce((a, r) => { a[r.send_window || "other"] = (a[r.send_window || "other"] || 0) + 1; return a; }, {});
+    const sch = s.scheduler || {};
+    const VIA_AR = { auto: "تلقائي", manual: "يدوي من اللوحة" };
+    let runner;
+    if (!sch.configured) runner = '<b class="warn">المُرسِل التلقائي غير مضبوط (CRON_SECRET).</b> المواعيد محفوظة، لكن لن تُرسل تلقائياً حتى يُضبط. راجع admin/README.md.';
+    else if (!sch.last_auto_run) runner = '<b class="warn">المُرسِل التلقائي لم يتصل أبداً،</b> فالرسائل المجدولة لن تخرج في مواعيدها. اضبط خدمة التشغيل كل 5 دقائق (راجع admin/README.md).';
+    else if (!sch.healthy) runner = `<b class="warn">المُرسِل التلقائي لم يتصل منذ ${esc(fmtDate(sch.last_auto_run))}،</b> فالرسائل المجدولة لن تخرج في مواعيدها.`;
+    else runner = `المُرسِل التلقائي يعمل (آخر اتصال ${esc(fmtDate(sch.last_auto_run))}).`;
     $("#schedStatus").innerHTML = [
-      settings.paused ? '<b class="warn">الإرسال المجدول موقوف الآن.</b>' : "الإرسال المجدول يعمل.",
-      s.scheduler && s.scheduler.configured ? (lr ? `آخر تشغيل للمُرسِل ${esc(fmtDate(lr.at))}: أُرسل ${lr.sent}${lr.rescheduled ? `، أُعيدت جدولة ${lr.rescheduled}` : ""}${lr.failed ? `، فشل ${lr.failed}` : ""}.` : "المُرسِل التلقائي مضبوط ولم يعمل بعد.")
-        : '<b class="warn">المُرسِل التلقائي غير مضبوط (CRON_SECRET).</b> المواعيد محفوظة، لكن لن تُرسل تلقائياً حتى يُضبط. راجع admin/README.md.',
+      settings.paused ? '<b class="warn">الإرسال المجدول موقوف الآن.</b>' : "",
+      runner,
+      lr ? `آخر تشغيل (${VIA_AR[lr.via] || "تلقائي"}) ${esc(fmtDate(lr.at))}: أُرسل ${lr.sent}${lr.rescheduled ? `، أُعيدت جدولة ${lr.rescheduled}` : ""}${lr.failed ? `، فشل ${lr.failed}` : ""}.` : "",
       `التوزيع: صباحية ${split.morning || 0} · ظهرية ${split.afternoon || 0}${split.other ? ` · خارج النافذتين ${split.other}` : ""}.`,
-    ].join(" ");
+    ].filter(Boolean).join(" ");
     $("#schedCount").textContent = `(${nf.format(sched.prospects.length)})`;
     $("#manualCount").textContent = `(${nf.format(manual.prospects.length)})`;
     state.schedRows = [...sched.prospects, ...manual.prospects];

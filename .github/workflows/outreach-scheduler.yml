@@ -1,5 +1,6 @@
 # Sends the outreach dashboard's scheduled emails when they are due.
-# Vercel's free plan runs cron jobs only once a day, so this runs every 10 minutes from GitHub instead.
+# Backup only: GitHub runs scheduled workflows late (often hours apart), so the main caller should be an
+# external scheduler every 5 minutes (see admin/README.md, "Scheduled sending").
 # Needs two repository secrets (Settings -> Secrets and variables -> Actions):
 #   OUTREACH_URL  the site address, e.g. https://growth.startstudio.sa
 #   CRON_SECRET   the same value as CRON_SECRET in Vercel
