@@ -26,12 +26,15 @@ It is hosted on **Vercel** with the rest of the site:
 
 ## Scheduled sending
 
-Vercel's free plan runs cron jobs only once a day, so the repo has a GitHub Actions workflow (`.github/workflows/outreach-scheduler.yml`) that calls `/api/cron/send` every 10 minutes. To turn it on:
+Scheduled messages go out only when something calls `GET /api/cron/send` with `Authorization: Bearer <CRON_SECRET>` while their window is open. The windows are an hour long, so the caller must run **every 5 minutes, on time**. Neither of the free built-in options does that: Vercel Hobby cron jobs run once a day, and GitHub Actions schedules run late (in practice every 4 to 7 hours in this repo), so a send that misses its window is moved to the next slot again and again.
+
+Use a free external scheduler such as [cron-job.org](https://cron-job.org):
 
 1. Make a long random string and add it in Vercel as `CRON_SECRET`, then Redeploy.
-2. In GitHub → the repo → Settings → Secrets and variables → Actions, add `OUTREACH_URL` (e.g. `https://growth.startstudio.sa`) and `CRON_SECRET` (the same string).
+2. On cron-job.org, create a job: URL `https://growth.startstudio.sa/api/cron/send`, every 5 minutes, request method GET. Under **Advanced → Headers** add `Authorization` with the value `Bearer <CRON_SECRET>`.
+3. Run it once with **Test run**: the answer should be JSON (`{"at":…,"sent":…}`). A 401 means the secret differs from Vercel's.
 
-GitHub may start a run a few minutes late; a send that misses its window is moved to the next valid slot instead of going out at an odd hour. GitHub stops scheduled workflows in a repo with no activity for 60 days; re-enable it from the Actions tab if that happens. On Vercel Pro a Vercel Cron Job calling the same path works too. The **تشغيل الإرسال المستحق الآن** button in the dashboard does the same by hand.
+The **الجدولة** tab shows when the automatic scheduler last called in, and the dashboard warns when it has been quiet for more than 30 minutes while messages are scheduled. The **تشغيل الإرسال المستحق الآن** button runs the same check by hand; it does not count as the automatic scheduler. On Vercel Pro, a Vercel Cron Job every 5 minutes calling the same path works too. The GitHub Actions workflow (`.github/workflows/outreach-scheduler.yml`) stays as a backup and needs the repo secrets `OUTREACH_URL` and `CRON_SECRET`.
 
 ## The file format
 
